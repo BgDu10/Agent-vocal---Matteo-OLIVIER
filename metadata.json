@@ -1,0 +1,6 @@
+{
+  "name": "Mattéo Olivier — Assistant Vocal",
+  "description": "Portfolio éditorial minimaliste et assistant vocal multilingue de Mattéo Olivier (français, anglais, espagnol, chinois et coréen).",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
