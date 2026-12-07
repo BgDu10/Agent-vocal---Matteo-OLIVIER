@@ -38,6 +38,19 @@ function blobToBase64(blob: Blob): Promise<string> {
   });
 }
 
+async function parseJsonResponse<T>(res: Response): Promise<T> {
+  const raw = await res.text();
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    throw new Error(
+      res.ok
+        ? 'Invalid JSON response from server.'
+        : `Server error (${res.status}). Check that API routes and GEMINI_API_KEY are configured.`,
+    );
+  }
+}
+
 export function useVoiceAssistant() {
   const [language, setLanguage] = useState<SupportedLang>('fr');
   const [voiceName, setVoiceName] = useState<MaleVoice>('Charon');
@@ -245,11 +258,11 @@ export function useVoiceAssistant() {
           }),
         });
 
-        const data = (await res.json()) as {
+        const data = await parseJsonResponse<{
           audioBase64?: string;
           mimeType?: string;
           error?: string;
-        };
+        }>(res);
 
         if (!res.ok || !data.audioBase64) {
           throw new Error(data.error || 'Speech generation failed.');
@@ -324,7 +337,7 @@ export function useVoiceAssistant() {
           }),
         });
 
-        const data = (await res.json()) as { reply?: string; error?: string };
+        const data = await parseJsonResponse<{ reply?: string; error?: string }>(res);
         if (!res.ok || !data.reply) {
           throw new Error(data.error || 'Assistant failed to respond.');
         }
@@ -420,7 +433,7 @@ export function useVoiceAssistant() {
             }),
           });
 
-          const data = (await res.json()) as { transcript?: string; error?: string };
+          const data = await parseJsonResponse<{ transcript?: string; error?: string }>(res);
           if (!res.ok) {
             throw new Error(data.error || 'Transcription failed.');
           }
