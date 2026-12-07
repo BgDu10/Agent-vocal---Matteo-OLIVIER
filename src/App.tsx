@@ -29,6 +29,10 @@ export default function App() {
     audioLevels,
     isRecording,
     isTranscribing,
+    isConversationActive,
+    isListeningInConversation,
+    isUserSpeaking,
+    micLevel,
     error,
     clearError,
     sendMessage,
@@ -36,6 +40,10 @@ export default function App() {
     togglePlayPause,
     stopAudio,
     startRecording,
+    startConversation,
+    endConversation,
+    commitCurrentTurn,
+    interruptAndListen,
     resetConversation,
   } = useVoiceAssistant();
 
@@ -44,9 +52,13 @@ export default function App() {
 
   const copy = CONTENT_BY_LANG[language];
 
-  const handleFocusAssistant = () => {
+  const handleStartHeroDiscussion = () => {
     inputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    setTimeout(() => inputRef.current?.focus(), 250);
+    if (isConversationActive) {
+      endConversation();
+    } else {
+      startConversation();
+    }
   };
 
   const handleSpeakIntro = () => {
@@ -161,10 +173,10 @@ export default function App() {
                 <div className="flex flex-wrap items-center gap-3 pt-2">
                   <button
                     type="button"
-                    onClick={handleFocusAssistant}
+                    onClick={handleStartHeroDiscussion}
                     className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#1C1B18] px-5 py-2.5 text-sm font-medium text-[#FCF9F2] transition-opacity hover:opacity-90 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A5F]"
                   >
-                    {copy.hero.primaryCta}
+                    {isConversationActive ? copy.studio.endConversation : copy.hero.primaryCta}
                   </button>
 
                   <button
@@ -214,6 +226,10 @@ export default function App() {
                 audioLevels={audioLevels}
                 isRecording={isRecording}
                 isTranscribing={isTranscribing}
+                isConversationActive={isConversationActive}
+                isListeningInConversation={isListeningInConversation}
+                isUserSpeaking={isUserSpeaking}
+                micLevel={micLevel}
                 error={error}
                 onClearError={clearError}
                 onSendMessage={sendMessage}
@@ -221,6 +237,10 @@ export default function App() {
                 onTogglePlayPause={togglePlayPause}
                 onStopAudio={stopAudio}
                 onToggleRecording={startRecording}
+                onStartConversation={startConversation}
+                onEndConversation={endConversation}
+                onCommitTurn={commitCurrentTurn}
+                onInterruptAndListen={interruptAndListen}
                 onReset={resetConversation}
                 inputRef={inputRef}
               />

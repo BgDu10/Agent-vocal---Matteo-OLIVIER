@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  AudioLines,
   Mic,
   Pause,
+  PhoneOff,
   Play,
   RotateCcw,
   Send,
@@ -33,6 +35,10 @@ interface VoiceStudioProps {
   audioLevels: number[];
   isRecording: boolean;
   isTranscribing: boolean;
+  isConversationActive: boolean;
+  isListeningInConversation: boolean;
+  isUserSpeaking: boolean;
+  micLevel: number;
   error: string | null;
   onClearError: () => void;
   onSendMessage: (text: string) => void;
@@ -40,6 +46,10 @@ interface VoiceStudioProps {
   onTogglePlayPause: () => void;
   onStopAudio: () => void;
   onToggleRecording: () => void;
+  onStartConversation: () => void;
+  onEndConversation: () => void;
+  onCommitTurn: () => void;
+  onInterruptAndListen: () => void;
   onReset: () => void;
   inputRef: React.RefObject<HTMLInputElement | null>;
 }
@@ -60,6 +70,10 @@ export function VoiceStudio({
   audioLevels,
   isRecording,
   isTranscribing,
+  isConversationActive,
+  isListeningInConversation,
+  isUserSpeaking,
+  micLevel,
   error,
   onClearError,
   onSendMessage,
@@ -67,6 +81,10 @@ export function VoiceStudio({
   onTogglePlayPause,
   onStopAudio,
   onToggleRecording,
+  onStartConversation,
+  onEndConversation,
+  onCommitTurn,
+  onInterruptAndListen,
   onReset,
   inputRef,
 }: VoiceStudioProps) {
@@ -102,20 +120,39 @@ export function VoiceStudio({
             </h2>
             <p className="mt-0.5 text-xs text-[#5B564D]">{copy.subtitle}</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={isConversationActive ? onEndConversation : onStartConversation}
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A5F] ${
+                isConversationActive
+                  ? 'bg-[#7F1D1D] text-[#FCF9F2] hover:opacity-90'
+                  : 'bg-[#1E3A5F] text-[#FCF9F2] hover:opacity-90'
+              }`}
+            >
+              {isConversationActive ? (
+                <PhoneOff className="h-3.5 w-3.5" />
+              ) : (
+                <AudioLines className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {isConversationActive ? copy.endConversation : copy.startConversation}
+              </span>
+            </button>
+
             <button
               type="button"
               onClick={onToggleAutoSpeak}
               role="switch"
               aria-checked={autoSpeak}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A5F] ${
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A5F] ${
                 autoSpeak
                   ? 'border-[#1E3A5F]/25 bg-[#1E3A5F]/8 text-[#1E3A5F]'
                   : 'border-[#1C1B18]/12 bg-transparent text-[#5B564D] hover:text-[#1C1B18]'
               }`}
             >
               {autoSpeak ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-              <span>{copy.autoSpeakLabel}</span>
+              <span className="hidden sm:inline">{copy.autoSpeakLabel}</span>
             </button>
 
             <button
@@ -125,10 +162,61 @@ export function VoiceStudio({
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#1C1B18]/12 px-2.5 py-1.5 text-xs font-medium text-[#5B564D] transition-colors hover:bg-[#EFE9DC]/60 hover:text-[#1C1B18] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A5F]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{copy.resetChat}</span>
             </button>
           </div>
         </div>
+
+        {/* Hands-Free Live Conversation Banner */}
+        {isConversationActive && (
+          <div className="rounded-lg border border-[#1E3A5F]/20 bg-[#EFE9DC]/65 px-3.5 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex-1 min-w-[180px]">
+                <p className="text-xs font-medium text-[#1C1B18]">
+                  {isTranscribing
+                    ? copy.transcribing
+                    : isGeneratingText
+                      ? copy.thinking
+                      : isSynthesizingAudio
+                        ? copy.synthesizing
+                        : isPlaying
+                          ? copy.playingLabel
+                          : isUserSpeaking
+                            ? copy.speechDetected
+                            : copy.listeningFree}
+                </p>
+                {isListeningInConversation && (
+                  <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[#1C1B18]/10">
+                    <div
+                      className="h-full w-full origin-left bg-[#1E3A5F] transition-transform duration-75"
+                      style={{ transform: `scaleX(${Math.max(0.04, micLevel)})` }}
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {isListeningInConversation && isUserSpeaking && (
+                  <button
+                    type="button"
+                    onClick={onCommitTurn}
+                    className="rounded-md bg-[#1C1B18] px-2.5 py-1 text-xs font-medium text-[#FCF9F2] hover:opacity-90 whitespace-nowrap"
+                  >
+                    {copy.sendNow}
+                  </button>
+                )}
+                {(isPlaying || isSynthesizingAudio) && (
+                  <button
+                    type="button"
+                    onClick={onInterruptAndListen}
+                    className="rounded-md border border-[#1C1B18]/20 bg-[#FCF9F2] px-2.5 py-1 text-xs font-medium text-[#1C1B18] hover:bg-[#EFE9DC] whitespace-nowrap"
+                  >
+                    {copy.interruptSpeak}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Male Voice Selector */}
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -217,7 +305,7 @@ export function VoiceStudio({
       </div>
 
       {/* Transcript Stream */}
-      <div className="my-4 max-h-[260px] min-h-[190px] flex-1 space-y-4 overflow-y-auto pr-1">
+      <div className="my-4 max-h-[250px] min-h-[180px] flex-1 space-y-4 overflow-y-auto pr-1">
         {messages.map((msg) => {
           const isModel = msg.role === 'model';
           const isThisPlaying = activeAudioId === msg.id && isPlaying;
@@ -270,7 +358,7 @@ export function VoiceStudio({
         <div ref={transcriptEndRef} />
       </div>
 
-      {/* Quick Prompts & Input */}
+      {/* Quick Starters & Input */}
       <div className="space-y-3 border-t border-[#1C1B18]/10 pt-4">
         {error && (
           <div
@@ -306,9 +394,9 @@ export function VoiceStudio({
           <button
             type="button"
             onClick={onToggleRecording}
-            disabled={isGeneratingText || isTranscribing}
+            disabled={busy || isConversationActive}
             aria-label={isRecording ? copy.micStop : copy.micStart}
-            className={`inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A5F] ${
+            className={`inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A5F] disabled:opacity-45 ${
               isRecording
                 ? 'border-[#7F1D1D] bg-[#7F1D1D] text-[#FCF9F2]'
                 : 'border-[#1C1B18]/15 bg-[#F7F3EB] text-[#1C1B18] hover:bg-[#EFE9DC]'
